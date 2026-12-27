@@ -1,0 +1,56 @@
+@media(max-width:850px){
+ html,body{max-width:100%;overflow-x:clip}
+ body,main,.workspace,.lite-sidebar,.right,.panel,.lite-card,article,aside,fieldset,.hist-panel,.hist-layout,header,.lite-body,.hist-page,.lite-info-rail{min-width:0!important;max-width:100%!important;box-sizing:border-box}
+ body input:not([type=range],[type=color],[type=checkbox]),body textarea,body select{font-size:16px!important;min-width:0;max-width:100%}
+ body button,body label.lite-file,body select{min-height:38px;touch-action:manipulation}
+ .lite-hitboxes button,body [data-hrating]{min-height:0!important}
+ body .lite-head{position:relative!important;gap:5px!important;flex-wrap:wrap;padding:7px!important}
+ body .lite-head .lite-brand{font-size:18px!important}
+ body .lite-head .lite-top-actions{order:5;display:flex;flex-wrap:wrap;width:100%}
+ body.hist-show-history .lite-top-actions{display:none!important}
+ body .lite-head .lite-top-actions button{flex:1;padding:5px}
+ body .workspace{display:flex!important;flex-direction:column!important;gap:12px!important;padding:9px!important}
+ body .workspace .right,body .workspace .lite-sidebar,body .workspace .lite-info-rail{position:static!important;width:100%!important;max-height:none!important;overflow:visible!important}
+ body .workspace .right{order:-1}
+ body .workspace .preview-scroller{min-height:240px;max-height:54dvh;padding:12px}
+ body .lite-popover{width:min(94vw,455px)!important;left:3vw!important;max-height:82dvh!important;overflow:auto!important}
+ body .lite-popup-gallery .lite-generation-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body .hist-heading,body .hist-cal-nav,body .hist-head-actions,body .hist-chart-controls,.hist-panel-h{flex-wrap:wrap!important}
+ body .hist-head-actions>*{min-width:0;white-space:normal}
+ body .hist-layout{display:flex!important;flex-direction:column}
+ body .hist-layout>*{width:100%}
+ body .hist-kpi{padding:8px!important;gap:5px;flex-wrap:wrap}
+ body .hist-day-popup{max-width:94vw!important;left:3vw!important}
+ body .hist-calendar{padding:6px!important;gap:2px!important}
+ body .hist-calendar .hist-calendar-day{min-width:0!important;padding:2px!important}
+ #view,#sheet,#hits{touch-action:none}
+ body>header:has(.langpick){flex-wrap:wrap;min-height:52px;height:auto;gap:5px!important;padding:5px!important}
+ body>header:has(.langpick) .grow{display:none}
+ body>header:has(.langpick) select.langpick{margin-left:auto;min-width:85px!important;font-size:14px!important}
+ body>header:has(#restore) strong,body>header:has(#restore) svg{display:none}
+ body>header:has(#restore) button{flex:1;min-width:0;white-space:normal;padding:5px!important}
+ body>header:has(#restore) select.langpick{margin-left:0}
+}
+@media(max-width:440px){
+ body .lite-head:has(.hist-tabs) .lite-brand svg{display:none}
+ body .hist-head-actions{display:grid!important;grid-template-columns:1fr 1fr}
+ body .lite-visibility-grid,body .lite-two{grid-template-columns:1fr 1fr}
+ body .lite-member-gallery{max-height:240px}
+ body .lite-head:has(.hist-tabs) .lite-brand{display:none}
+ body .hist-tabs{flex:1}
+}
+@media(max-width:420px){
+ body #histGroupButtons{display:grid;grid-template-columns:1fr 1fr}
+ body #histGroupButtons button{width:100%;overflow-wrap:anywhere}
+ body .hist-list-toolbar select{max-width:100%;flex:1 1 120px}
+ body .hist-heading .hist-head-actions{width:100%;gap:5px}
+ body .hist-heading .hist-head-actions>*{width:100%;max-width:none}
+ body .lite-head .hist-tabs button{white-space:normal}
+ body .hist-kpi label{overflow-wrap:anywhere}
+}
+body #liteImportModal .lite-modal-card{max-height:90dvh;overflow:auto}
+body #liteImportModal #publishedTemplates{display:grid;grid-template-columns:minmax(0,1fr) auto;text-align:left;align-items:center;gap:8px;border-bottom:2px solid #191a17;padding:12px 0 16px;margin-bottom:15px}
+body #liteImportModal #publishedTemplates label,body #liteImportModal #publishedTemplates output{grid-column:1/-1;font:700 14px Arial}
+body #liteImportModal #publishedTemplates output:empty,body #liteImportModal #publishedTemplates [hidden]{display:none!important}
+body #liteImportModal #publishedTemplates select,body #liteImportModal #publishedTemplates button{height:46px;min-width:0;width:100%;padding:6px 9px;font-size:16px!important;border:2px solid #191a17!important}
+body #liteImportModal #publishedTemplates button{background:#191a17!important;color:#eee3c8!important;font-weight:800}

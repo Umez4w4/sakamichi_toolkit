@@ -1,0 +1,7 @@
+_site/
+.DS_Store
+Thumbs.db
+meguri_report_studio.html
+*.template.json
+*.report.json
+!/templates/*.template.json
