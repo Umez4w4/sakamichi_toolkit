@@ -1,0 +1,111 @@
+[
+  {
+    "name": "明治神宮野球場",
+    "city": "東京",
+    "png": "jingu.png",
+    "longSideM": 225.1125430679799,
+    "alpha": 0.2,
+    "shift": 0,
+    "style": 0,
+    "mapId": "e192aefa-e149-49f5-b197-c8884a98d468",
+    "metres": 1.2937502475171259
+  },
+  {
+    "name": "ZOZOマリンスタジアム",
+    "city": "千葉",
+    "png": "zozo-marine.png",
+    "longSideM": 202.9097639778588,
+    "alpha": 0.22,
+    "shift": 0,
+    "style": 0,
+    "mapId": "1bbbeee7-a7b6-4978-ba2e-6d199c11a665",
+    "metres": 1.166148068838269
+  },
+  {
+    "name": "横浜スタジアム",
+    "city": "神奈川",
+    "png": "yokohama-stadium.png",
+    "longSideM": 233.98652601661303,
+    "alpha": 0.25,
+    "shift": 0,
+    "style": 0,
+    "mapId": "7a866673-fe16-4aec-bcfe-5b6674f886cb",
+    "metres": 1.3447501495207645
+  },
+  {
+    "name": "東京ドーム",
+    "city": "東京",
+    "png": "tokyo-dome.png",
+    "longSideM": 254.71930261380285,
+    "alpha": 0.18,
+    "shift": 0,
+    "style": 0,
+    "mapId": "f8247e31-6b11-46c6-be11-d2d8af7b860b",
+    "metres": 1.4639040380103612
+  },
+  {
+    "name": "京セラドーム大阪",
+    "city": "大阪",
+    "png": null,
+    "longSideM": null
+  },
+  {
+    "name": "横浜アリーナ",
+    "city": "神奈川",
+    "png": null,
+    "longSideM": null
+  },
+  {
+    "name": "大阪城ホール",
+    "city": "大阪",
+    "png": "osaka-jo-hall.png",
+    "longSideM": 124.77630247483226,
+    "alpha": 0.2,
+    "shift": -45.2,
+    "style": 0,
+    "mapId": "77bf8f76-170f-4da6-bac6-ed152039cf9c",
+    "metres": 0.5378288899777253
+  },
+  {
+    "name": "サンドーム福井",
+    "city": "福井",
+    "png": "sundome-fukui.png",
+    "longSideM": 116,
+    "alpha": 0.33,
+    "shift": -46.3,
+    "style": 0,
+    "mapId": "2915d8db-8d4c-43d6-8ded-5e8e1ba9b1d5"
+  },
+  {
+    "name": "国立競技場",
+    "city": "東京",
+    "png": "national-stadium.png",
+    "longSideM": 315.5666534998528,
+    "alpha": 0.24,
+    "shift": 0,
+    "style": 0,
+    "mapId": "27075974-9363-417d-a500-d2465af5a99b",
+    "metres": 1.395431526378368
+  },
+  {
+    "name": "神戸ワールド記念ホール",
+    "city": "兵庫",
+    "png": "kobe-world.png",
+    "longSideM": 107.59433733512996,
+    "alpha": 0.2,
+    "shift": -40.2,
+    "style": 0,
+    "mapId": "c69e5ac0-a341-46ab-ab85-b4516bbc1146",
+    "metres": 0.46376869541004295
+  },
+  {
+    "name": "TOYOTA ARENA TOKYO",
+    "city": "",
+    "png": "toyota-arena-tokyo.png",
+    "longSideM": 120,
+    "alpha": 0.31,
+    "shift": -48.8,
+    "style": 0,
+    "mapId": "6d881057-4dc9-4405-8833-9ebb561aeed6"
+  }
+]

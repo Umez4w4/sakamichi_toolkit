@@ -52,7 +52,7 @@ button,input,select{background:#fbf2db}
 #heading{background:#191a17;color:#eee3c8;padding:9px 14px;transform:skew(-5deg)}
 #heading:before{background:#ca3020;border-radius:0;transform:rotate(45deg)}
 @media(max-width:800px){header strong{font-size:19px}aside{border-left:0}}
-</style><link rel="stylesheet" href="assets/mobile.css"></head><header><svg width="78" height="42" viewBox="0 0 78 42"><circle cx="23" cy="21" r="20" fill="#ca3020"/><path d="M1 33L76 0 60 23Z" fill="#191a17"/><path d="M28 32L70 23 66 30Z" fill="#ca3020"/></svg><strong>FANRES</strong><small> /　ファンレスマップ</small><span class="grow"></span><small id="saved"></small><button id="svg">SVG</button><button class="primary" id="png">↓　PNG 保存</button></header>
+</style><link rel="stylesheet" href="assets/mobile.css"><style>#presetRow{margin:12px 0 6px;flex-wrap:wrap}#presetRow[hidden],#presetReset[hidden],#mapNotice:empty{display:none!important}#lengthInfo{font-size:14px}#presetReset{font-size:13px;padding:8px}#mapNotice{display:block;color:#a32216;overflow-wrap:anywhere}</style></head><header><svg width="78" height="42" viewBox="0 0 78 42"><circle cx="23" cy="21" r="20" fill="#ca3020"/><path d="M1 33L76 0 60 23Z" fill="#191a17"/><path d="M28 32L70 23 66 30Z" fill="#ca3020"/></svg><strong>FANRES</strong><small> /　ファンレスマップ</small><span class="grow"></span><small id="saved"></small><button id="svg">SVG</button><button class="primary" id="png">↓　PNG 保存</button></header>
 <style>
 #venueDialog{width:min(440px,95vw);padding:22px;max-height:92dvh;overflow:auto}
 #venueDialog h2{border-bottom:3px solid;padding-bottom:10px}
@@ -81,6 +81,8 @@ button,input,select{background:#fbf2db}
 <label for="shift" class="row">上下位置　<span class="grow" id="offset"></span><button id="zero">中央</button></label>
 <input type="range" id="shift" min="-350" max="350" step=".1" value="0">
 <div id="alphaBox" hidden><label for="alpha">選択中の座席図の不透明度</label><input type="range" id="alpha" min="0" max="100"><small>会場名で編集対象を切替。ドラッグで上下移動、Shift＋ドラッグで全体移動。</small></div>
+<div class="row" id="presetRow" hidden><strong class="grow" id="lengthInfo"></strong><button type="button" id="presetReset">標準図に戻す</button></div>
+<small id="mapNotice" role="status"></small>
 <div class="row"><small id="explain" class="grow"></small><button id="auto">自動縮尺</button></div><hr>
 <div class="row"><h2 class="grow" id="heading">ファンレスを記録</h2><button id="cancel" hidden>取消</button></div>
 <label for="live">ライブ名</label><input id="live" maxlength="90" list="shows" placeholder="例　真夏の全国ツアー2026">
@@ -169,6 +171,44 @@ V.push(['神戸ワールド記念ホール','兵庫',42.5,82.5,'www.kobe-spokyo.
 const builtIns=V.length,venueKey='fanres.customVenues.v1';
 function venueName(name){return name.normalize('NFKC').replace(/\s+/g,'').toLowerCase()}
 function validVenue(v){return Array.isArray(v)&&v.length===6&&[0,1,5].every(j=>typeof v[j]==='string'&&v[j].length<=120)&&!!v[0].trim()&&v[2]===0&&Number.isFinite(v[3])&&v[3]>=0&&v[3]<=10000&&v[4]===''}
+const presets=new Map(),failedVenues=new Set();
+function warnVenue(n){
+ failedVenues.add(n);
+ $('mapNotice').replaceChildren(document.createTextNode('標準図を読み込めません'),document.createTextNode(' · '+[...failedVenues].map(k=>V[k]?.[0]||'venues.json').join(', ')))
+}
+async function loadPresets(){
+ const res=await fetch('venues/venues.json',{cache:'no-cache'});
+ if(!res.ok)throw Error();
+ const rows=await res.json();
+ let changed=false;
+ for(const r of rows){
+  if(!r.png)continue;
+  const key=venueName(r.name);
+  let n=V.findIndex(v=>venueName(v[0])===key);
+  if(n<0){n=V.length;V.push([r.name,r.city||'',0,r.longSideM,'',r.live||'']);changed=true}
+  presets.set(n,r)
+ }
+ // Keep previous numeric slots stable for local records and portable backups.
+ if(changed){storeVenues();$('venue').replaceChildren(...V.map(v=>opt(v[0])));$('venue').selectedIndex=i}
+}
+async function readPreset(n){
+ const r=presets.get(n),res=await fetch('venues/png/'+encodeURIComponent(r.png),{cache:'no-cache'});
+ if(!res.ok)throw Error();
+ const bytes=await res.blob();
+ const src=await new Promise((ok,no)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=no;reader.readAsDataURL(new Blob([bytes],{type:'image/png'}))});
+ const m={src,id:r.mapId,style:r.style??0,alpha:r.alpha??0.62,shift:r.shift??0};
+ if(r.metres)m.metres=r.metres;
+ return m
+}
+$('presetReset').onclick=async()=>{
+ const n=i;if(!presets.has(n)||!confirm('標準図に戻しますか？現在の画像と補正は置き換わります。'))return;
+ $('presetReset').disabled=true;
+ try{
+ const m=await readPreset(n);if(n!==i)return;
+ await show(m,n);await put(n,m);failedVenues.delete(n);if(!failedVenues.size)$('mapNotice').textContent=''
+ }catch{warnVenue(n)}finally{$('presetReset').disabled=false}
+};
+
 function storeVenues(){
  try{localStorage.setItem(venueKey,JSON.stringify(V.slice(builtIns)))}catch{alert('会場情報を端末に保存できません。JSON を保存してください。')}
 }
@@ -215,7 +255,9 @@ function build(n,m,img){
  if(n===7){short=long=116;reason='建物直径'}
  if(n===8){long=336.3;short=260.7;reason='ピッチ長辺105 m換算'}
  if(n>=builtIns)reason=b?"登録した長辺":"仮の縮尺（長辺100 m）・要2点補正";
- const auto=n>=builtIns?(b||100)/L:(long*L+short*S)/(L*L+S*S)
+ const preset=presets.get(n),registered=preset&&preset.mapId===m.id;
+ if(registered)reason='登録した長辺';
+ const auto=registered?preset.longSideM/L:n>=builtIns?(b||100)/L:(long*L+short*S)/(L*L+S*S)
  return {n,m,w,h,L,S,img,auto,reason,rot:w>h,scale:m.metres>0&&Number.isFinite(m.metres)?m.metres:auto,
  y:Number.isFinite(m.shift)?m.shift:0,alpha:Number.isFinite(m.alpha)?clamp(m.alpha,0,1):.62,live:'',url:renderMap(img,m)}
 }
@@ -223,6 +265,9 @@ function provisional(t){return t.n>=builtIns&&!V[t.n][3]&&!t.m.metres}
 function shown(){return [...layers.values()].filter(l=>over?visible.has(l.n):l.n===i).sort((a,b)=>Number(a.n===i)-Number(b.n===i))}
 function sync(){
  let l=layers.get(i);map=l?.m||null;W=l?.w||0;H=l?.h||0
+ $('presetRow').hidden=!presets.has(i)&&!l;
+ $('presetReset').hidden=!presets.has(i);
+ $('lengthInfo').textContent=l?'画像長辺 · '+Number((l.scale*l.L).toFixed(3))+' m':'';
  $('style').selectedIndex=map?.style||0
  $('shift').value=l?.y||0;$('alpha').value=Math.round((l?.alpha??.62)*100)
  $('offset').textContent=(l?.y||0).toFixed(1)+' m'
@@ -271,8 +316,9 @@ async function init(){
  $('addVenue').disabled=true;$('backup').disabled=true;const token=++epoch;layers.clear();visible.clear();map=null
  for(let n of [8,...V.map((v,n)=>n).filter(n=>n!==8)]){
  let m=await get(n);if(token!==epoch)return;if(m)cache[n]=m
+ if(!m&&presets.has(n))try{m=await readPreset(n);if(token!==epoch)return}catch(e){warnVenue(n)}
  if(n===8&&(!m||m.src==='kokuritsu.webp')){m={...defaultMap(),...m,src:defaultMap().src};cache[n]=m}
- if(m)try{await show(m,n)}catch{console.warn('画像を読み込めません',V[n][0])}
+ if(m)try{await show(m,n)}catch{warnVenue(n)}
  }
  if(token===epoch){select();$('addVenue').disabled=false;$('backup').disabled=false}
 }
@@ -753,7 +799,7 @@ function draw(out=false){
  if(out)return poster(images,body,selected,titles,arr)
  let marks=$('marks');if(!marks){marks=document.createElementNS(view.namespaceURI,'g');marks.id='marks';view.append(marks)}marks.innerHTML=body
  $('zoom').textContent=Math.round(fitScale/unit*100)+'%'
- $('demo').textContent=cal?(cal.length?'終点をタップ':'始点をタップ'):active&&provisional(active)?'縮尺未設定':active?((map.metres?'補正':'推定')+'　'+(active.L*active.scale).toFixed(1)+' × '+(active.S*active.scale).toFixed(1)+' m'):''
+ $('demo').textContent=cal?(cal.length?'終点をタップ':'始点をタップ'):active&&provisional(active)?'縮尺未設定':active?((map.metres?'補正':presets.get(i)?.mapId===map.id?'':'推定')+'　'+(active.L*active.scale).toFixed(1)+' × '+(active.S*active.scale).toFixed(1)+' m'):''
  for(let id of ['style','measure','save'])$(id).disabled=!map
  for(let id of ['png','svg','plus','minus','fit','same'])$(id).disabled=!arr.length
  $('measure').textContent=cal?'取消':'2点補正'
@@ -864,8 +910,12 @@ function applyFan(rows){
  namesList();syncColors(db);portrait();logs();if(bounds)draw()
 }
 async function boot(){
+ $('mapNotice').textContent='標準図を読み込み中…';
+ $('restore').disabled=true;
+ try{await loadPresets()}catch{warnVenue(-1)}
+
  for(let p of await get('peopleV1')||[]){try{let clean=jpProfile(p);people.set(clean.name,clean)}catch{}}
- migrate(db);syncColors(db);portrait();await init();Fan.watch(applyFan)
+ migrate(db);syncColors(db);portrait();await init();$('restore').disabled=false;if(!failedVenues.size)$('mapNotice').textContent='';Fan.watch(applyFan)
 }
 boot()
 </script><script>
@@ -875,6 +925,10 @@ let language=defaultLanguage;
 try{const saved=localStorage.getItem(key);if(langs.includes(saved))language=saved}catch{}
 const roots=[document,...Array.from(document.querySelectorAll('dialog > div'),n=>n.shadowRoot).filter(Boolean)],memo=new WeakMap(),pickers=[];
 function tr(s){
+ const presetText={'標準図に戻す':['Restore map','恢复默认图'],'標準図を読み込めません':['Map unavailable','无法加载默认图'],'標準図を読み込み中…':['Loading maps…','正在加载地图…'],'標準図に戻しますか？現在の画像と補正は置き換わります。':['Restore this venue’s default map and scale? This replaces local map edits.','恢复默认图和比例？当前图片和校准将被替换。']};
+ if(Object.hasOwn(presetText,s)&&language!=='ja')return presetText[s][language==='en'?0:1];
+ if(s.startsWith('画像長辺 · ')&&language!=='ja')return s.replace('画像長辺',language==='en'?'Long side':'图片长边');
+
  const i=langs.indexOf(language),either=(a,b)=>i===1?a:b;
  if(Object.hasOwn(dictionary,s))return dictionary[s][i];
  if(!i)return s;
