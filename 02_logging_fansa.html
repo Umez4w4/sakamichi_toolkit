@@ -52,7 +52,7 @@ button,input,select{background:#fbf2db}
 #heading{background:#191a17;color:#eee3c8;padding:9px 14px;transform:skew(-5deg)}
 #heading:before{background:#ca3020;border-radius:0;transform:rotate(45deg)}
 @media(max-width:800px){header strong{font-size:19px}aside{border-left:0}}
-</style><link rel="stylesheet" href="assets/mobile.css"><style>#presetRow{margin:12px 0 6px;flex-wrap:wrap}#presetRow[hidden],#presetReset[hidden],#mapNotice:empty{display:none!important}#lengthInfo{font-size:14px}#presetReset{font-size:13px;padding:8px}#mapNotice{display:block;color:#a32216;overflow-wrap:anywhere}</style></head><header><svg width="78" height="42" viewBox="0 0 78 42"><circle cx="23" cy="21" r="20" fill="#ca3020"/><path d="M1 33L76 0 60 23Z" fill="#191a17"/><path d="M28 32L70 23 66 30Z" fill="#ca3020"/></svg><strong>FANRES</strong><small> /　ファンレスマップ</small><span class="grow"></span><small id="saved"></small><button id="svg">SVG</button><button class="primary" id="png">↓　PNG 保存</button></header>
+</style><link rel="stylesheet" href="assets/mobile.css"><style>#presetRow{margin:12px 0 6px;flex-wrap:wrap}#presetRow[hidden],#presetReset[hidden],#mapNotice:empty{display:none!important}#lengthInfo{font-size:14px}#presetReset{font-size:13px;padding:8px}#mapNotice{display:block;color:#a32216;overflow-wrap:anywhere}</style><link rel="stylesheet" href="assets/picker.css"><script src="assets/picker.js"></script></head><header><svg width="78" height="42" viewBox="0 0 78 42"><circle cx="23" cy="21" r="20" fill="#ca3020"/><path d="M1 33L76 0 60 23Z" fill="#191a17"/><path d="M28 32L70 23 66 30Z" fill="#ca3020"/></svg><strong>FANRES</strong><small> /　ファンレスマップ</small><span class="grow"></span><small id="saved"></small><button id="svg">SVG</button><button class="primary" id="png">↓　PNG 保存</button></header>
 <style>
 #venueDialog{width:min(440px,95vw);padding:22px;max-height:92dvh;overflow:auto}
 #venueDialog h2{border-bottom:3px solid;padding-bottom:10px}
@@ -86,9 +86,9 @@ button,input,select{background:#fbf2db}
 <div class="row"><small id="explain" class="grow"></small><button id="auto">自動縮尺</button></div><hr>
 <div class="row"><h2 class="grow" id="heading">ファンレスを記録</h2><button id="cancel" hidden>取消</button></div>
 <label for="live">ライブ名</label><input id="live" maxlength="90" list="shows" placeholder="例　真夏の全国ツアー2026">
-<datalist id="shows"></datalist><div class="row" style="margin-top:13px"><select class="grow" id="choose" aria-label="メンバー選択"></select><button id="personAdd">＋ 人物JSON</button><input id="personFile" type="file" accept=".json,application/json" hidden></div>
-<div class="row"><svg id="headshot" width="44" height="44" viewBox="-50 -50 100 100" style="margin-top:28px"></svg><div class="grow" style="min-width:0"><label for="member">メンバー名</label><input id="member" maxlength="48" list="names" placeholder="例　菅原咲月"></div><div style="width:58px"><label for="abbr">略称</label><input id="abbr" placeholder="咲" style="text-align:center"></div></div>
-<select id="linkOld" aria-label="過去の記録を統合" style="margin-top:8px" hidden></select><datalist id="names"></datalist>
+<datalist id="shows"></datalist><div class="row" style="margin-top:13px"><input class="grow" type="search" id="memberSearch" placeholder="名前を検索（日本語 / Romaji）" aria-label="メンバー選択" autocomplete="off"><button id="personAdd">＋ 人物JSON</button><input id="personFile" type="file" accept=".json,application/json" hidden></div>
+<div id="choose"></div><div class="row"><svg id="headshot" width="44" height="44" viewBox="-50 -50 100 100" style="margin-top:28px"></svg><div class="grow" style="min-width:0"><label for="member">メンバー名</label><input id="member" maxlength="48" autocomplete="off" placeholder="例　菅原咲月"></div><div style="width:58px"><label for="abbr">略称</label><input id="abbr" placeholder="咲" style="text-align:center"></div></div>
+<select id="linkOld" aria-label="過去の記録を統合" style="margin-top:8px" hidden></select>
 <label for="seat">座席・受け手（任意）</label><input id="seat" maxlength="48" placeholder="例　1塁側 12列">
 <label>ペンライトカラー　<small id="profileHint"></small></label><div class="row"><input type="color" id="a" value="#ff82d9" aria-label="色1"><input type="color" id="b" value="#65d8ff" aria-label="色2"><button id="swap" aria-label="入れ替え">⇄</button><svg class="grow" width="100" height="30" viewBox="0 0 100 30" id="sample"></svg></div>
 <div id="hint"></div><button class="wide primary" id="save">＋　記録する</button>
@@ -118,7 +118,7 @@ const $=id=>document.getElementById(id), V=[
 ['サンドーム福井','福井',116,116,'sundome.sankan.jp/mystery/','真夏の全国ツアー2026']];
 let db=[],i=0,pts=[],edit=null,z=1,cx=0,cy=0,mode='same',example=true,view=$('view'),bounds,drag;
 try{db=JSON.parse(localStorage.fanres46||'[]');example=!localStorage.fanres46}catch{}
-const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),val=id=>$(id).value.trim(),opt=(s,v=s)=>new Option(s,v),txt=(x,y,s,size=4,color='#dfdcef',attr='')=>`<text x="${x}" y="${y}" font-size="${size}" fill="${color}" text-anchor="middle" dominant-baseline="central" ${attr}>${esc(s)}</text>`,
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),val=id=>id==='member'&&$('member').dataset.canonical&&$('member').dataset.shown===$('member').value?$('member').dataset.canonical:$(id).value.trim(),opt=(s,v=s)=>new Option(s,v),txt=(x,y,s,size=4,color='#dfdcef',attr='')=>`<text x="${x}" y="${y}" font-size="${size}" fill="${color}" text-anchor="middle" dominant-baseline="central" ${attr}>${esc(s)}</text>`,
 path=(d,fill,stroke='none',w=.4)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${w}"/>`,
 rect=(x,y,w,h,c,r=1)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" rx="${r}"/>`,
 dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#181425" stroke-width=".65"/>`;
@@ -401,16 +401,23 @@ function cleanPerson(p){
  if(image.split(',')[1].startsWith('/9j/'))image=image.replace(/^data:image\/[^;]+/,'data:image/jpeg')
  }
  const num=(k,d,a,b)=>Number.isFinite(+p[k])?clamp(+p[k],a,b):d
- return {useProfileColors:p.useProfileColors??!!image,name:p.name.trim(),abbr:one(p.abbr)||one(p.name),color1:p.color1,color2:p.color2,image,photoZoom:num('photoZoom',1,.1,12),photoX:num('photoX',0,-500,500),photoY:num('photoY',0,-500,500),avatarSize:num('avatarSize',90,10,500),ringAngle:num('ringAngle',0,-720,720),ringGap:num('ringGap',0,0,80),ringWidth:num('ringWidth',5,1,25)}
+ return {group:p.group,romaji:p.romaji,generation:p.generation,useProfileColors:p.useProfileColors??!!image,name:p.name.trim(),abbr:one(p.abbr)||one(p.name),color1:p.color1,color2:p.color2,image,photoZoom:num('photoZoom',1,.1,12),photoX:num('photoX',0,-500,500),photoY:num('photoY',0,-500,500),avatarSize:num('avatarSize',90,10,500),ringAngle:num('ringAngle',0,-720,720),ringGap:num('ringGap',0,0,80),ringWidth:num('ringWidth',5,1,25)}
 }
 const packPeople=()=>[...people.values()].filter(p=>!p.fromFolder)
 function storePeople(){put('peopleV1',packPeople())}
-function namesList(){
- let names=[...people.keys()]
- $('names').replaceChildren(...names.map(s=>opt(s)))
- $('choose').replaceChildren(opt('メンバーを選択',''),...names.map(s=>opt((people.get(s)?.abbr||one(s))+'　'+s,s)))
- $('choose').value=val('member')
+function mapRow(n){
+ const p=people.get(n),m=roster.find(r=>r.full===n);
+ return {id:n,full:n,name:m?.name||p?.romaji||n,group:m?.group||p?.group||'other',generation:m?.generation||p?.generation||0,c1:p?.color1,c2:p?.color2,image:p?.image}
 }
+function shownMember(n){return Picker.label(mapRow(n))}
+function setMapMember(n){
+ const field=$('member');field.dataset.canonical=n;field.value=field.dataset.shown=n?shownMember(n):'';
+}
+function namesList(){
+ Picker.show($('choose'),Array.from(people.keys(),mapRow),{type:'map',query:val('memberSearch'),selected:[val('member')],choose:m=>{setMapMember(m.id);pick()}});
+}
+$('memberSearch').oninput=namesList;
+window.addEventListener('fanlanguage',()=>{const n=val('member');if(people.has(n))setMapMember(n);namesList();logs()});
 function avatar(p,x,y,r,key){
  let base='#171728',c=p.color1,d=p.color2,g=p.ringGap/360*100,sw=clamp(p.ringWidth*100/p.avatarSize,4,11),R=50-sw/2,ri=50-sw-2
  let art='<circle r="50" fill="'+base+'"/>'
@@ -437,7 +444,7 @@ function syncColors(rows){
 }
 function pick(useColor=true){
  const n=val('member'),p=people.get(n),d=db.find(r=>r.member===n)
- $('choose').value=n;$('abbr').value=p?.abbr||one(n)
+ namesList();$('abbr').value=p?.abbr||one(n)
  if((useColor||p?.useProfileColors)&&(p||d)){$('a').value=p?.color1||d.a;$('b').value=p?.color2||d.b}
  $('linkOld').replaceChildren(opt('過去の記録を統合…',''),...[...new Set(db.map(r=>r.member))].filter(s=>s!==n).map(s=>opt(s)))
  $('linkOld').hidden=!p||$('linkOld').children.length<2
@@ -448,8 +455,8 @@ function rememberAbbr(){
  let p=people.get(n)||cleanPerson({name:n,color1:val('a'),color2:val('b')})
  p.abbr=one(val('abbr'))||one(n);$('abbr').value=p.abbr;people.set(n,p);storePeople();namesList();portrait();draw()
 }
-$('choose').onchange=()=>{$('member').value=val('choose');pick()}
-$('member').oninput=()=>pick()
+
+$('member').oninput=()=>{delete $('member').dataset.canonical;pick()}
 $('abbr').onchange=rememberAbbr
 $('abbr').oncompositionend=()=>{$('abbr').value=one(val('abbr'))}
 $('abbr').oninput=e=>{if(!e.isComposing){$('abbr').value=one(val('abbr'));portrait();draw()}}
@@ -465,9 +472,9 @@ async function importOne(data){
  let p=jpProfile(data,result),old=people.get(p.name)
  if(p.image){let img=new Image();img.src=p.image;await img.decode()}
  if(old?.image&&!confirm(p.name+' のプロフィールを更新しますか？'))return
- p.useProfileColors=true;p.abbr=old?.abbr||p.abbr;people.set(p.name,p);storePeople();syncColors(db);namesList();logs();$('member').value=p.name;pick();$('abbr').focus();$('abbr').select()
+ p.useProfileColors=true;p.abbr=old?.abbr||p.abbr;people.set(p.name,p);storePeople();syncColors(db);namesList();logs();setMapMember(p.name);pick();$('abbr').focus();$('abbr').select();return p.name
 }
-$('personFile').onchange=async e=>{try{const f=e.target.files[0],data=JSON.parse(await f.text()),m=Fan.parse(data,f.name);await importOne({...data.person||data,name:m.full,fullNameJP:m.full,color1:m.c1,color2:m.c2})}catch{alert('人物JSONの名前・色・写真を確認してください')}finally{e.target.value=''}}
+$('personFile').onchange=async e=>{try{const f=e.target.files[0],data=JSON.parse(await f.text()),m=Fan.parse(data,f.name,Picker.group($('choose'))||'other');const confirmed=await importOne({...data.person||data,name:m.full,fullNameJP:m.full,group:m.group,romaji:m.english,generation:m.generation,color1:m.c1,color2:m.c2});if(confirmed){await Fan.add(confirmed===m.full?m:Fan.parse({...m.style,fullNameJP:confirmed,name:m.name,color1:m.c1,color2:m.c2,image:m.image,gen:m.generation},'',m.group))}}catch{alert('人物JSONの名前・色・写真を確認してください')}finally{e.target.value=''}}
 $('linkOld').onchange=()=>{
  let old=val('linkOld'),n=val('member');$('linkOld').value=''
  if(!old||!n||!confirm('全会場の「'+old+'」の記録 '+db.filter(r=>r.member===old).length+'件を「'+n+'」に統合しますか？'))return
@@ -814,7 +821,7 @@ $('shows').replaceChildren(...new Set([V[i][5],...lives].filter(Boolean).map(s=>
 namesList();logs()}
 function logs(){
 $('logs').replaceChildren();$('count').textContent=records().length;
-for(let d of records()){let el=document.createElement('button');el.innerHTML='<span style="color:'+d.a+'">●</span><span style="color:'+d.b+'">●</span> '+esc(d.member)+'<small>'+esc(d.live)+'　'+esc(d.seat)+'</small>';el.onclick=()=>{if(!map)return alert('座席図を選択してください');cal=null;edit=d;pts=d.mapId===map.id?d.pts.map(p=>p.slice()):[];for(let f of ['live','member','seat','a','b'])$(f).value=d[f];pick(false)};if(d.mapId!==map?.id)el.append('位置を再指定');$('logs').append(el)}draw()}
+for(let d of records()){let el=document.createElement('button');el.innerHTML='<span style="color:'+d.a+'">●</span><span style="color:'+d.b+'">●</span> '+esc(shownMember(d.member))+'<small>'+esc(d.live)+'　'+esc(d.seat)+'</small>';el.onclick=()=>{if(!map)return alert('座席図を選択してください');cal=null;edit=d;pts=d.mapId===map.id?d.pts.map(p=>p.slice()):[];for(let f of ['live','member','seat','a','b'])$(f).value=d[f];setMapMember(d.member);pick(false)};if(d.mapId!==map?.id)el.append('位置を再指定');$('logs').append(el)}draw()}
 function reset(){cal=null;pts=[];edit=null;draw()}
 
 
@@ -903,7 +910,7 @@ if(incoming.length){for(let p of incoming)people.set(p.name,p);storePeople()}
 migrate(a);syncColors(a);syncColors(db);let keys=new Map();for(let d of db){let k=JSON.stringify(d);keys.set(k,(keys.get(k)||0)+1)}for(let d of a){let k=JSON.stringify(d);if(keys.get(k))keys.set(k,keys.get(k)-1);else db.push(d)};persist('');await init();$('backupStatus').textContent='読込完了　記録 '+db.length+' 件';$('backupLink').hidden=true}catch{alert('JSON形式を確認してください')}e.target.value=''};
 for(let ext of ['png','svg'])$(ext).onclick=()=>{if(cal||pts.length||edit)return alert('編集中の記録を保存または取消してください');let name=(over?'重ね合わせ':V[i][0])+'_'+(val('filter')||'fanres')+'.'+ext,svgText=draw(true),blob=new Blob([svgText],{type:'image/svg+xml;charset=utf-8'});if(ext==='svg')return download(blob,name);let im=new Image;im.onload=()=>{let c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);URL.revokeObjectURL(im.src);c.toBlob(b=>download(b,name))};im.onerror=()=>alert('SVGで保存してください');im.src=URL.createObjectURL(blob)};
 function applyFan(rows){
- roster.splice(0,roster.length,...rows);
+ roster.splice(0,roster.length,...rows);migrate(db);
  for(const [k,p] of people)if(p.fromFolder)people.delete(k);
  for(const m of rows)if(!people.has(m.full)){
  const p=cleanPerson({...m.style,name:m.full,abbr:m.abbr,color1:m.c1,color2:m.c2,image:m.image,useProfileColors:true});p.fromFolder=true;people.set(m.full,p)}
@@ -959,7 +966,7 @@ function update(node,attr){
  }
  if(value!==src||prev)info[attr]={last:value,src};
 }
-const skip='.lite-member-text,.hist-member-tile strong,#choose option:not(:first-child),script,style,svg:not(#histChart),canvas,.hist-member-tile strong,.hist-profile-item strong,#histChartLegend,.hist-total-card strong,textarea,.langpick,#previewPages,[contenteditable=true]',attrs=['title','aria-label','placeholder','alt'];
+const skip='.fp,.fp-value,.lite-member-text,.hist-member-tile strong,#choose option:not(:first-child),script,style,svg:not(#histChart),canvas,.hist-member-tile strong,.hist-profile-item strong,#histChartLegend,.hist-total-card strong,textarea,.langpick,#previewPages,[contenteditable=true]',attrs=['title','aria-label','placeholder','alt'];
 function scan(n){
  if(n.nodeType===3){if(n.parentElement?.closest('#list')&&document.querySelector('#sel'))return;if(n.parentElement?.closest('#histChart')&&n.parentElement.tagName!=='text')return;if(!n.parentElement?.closest(skip))update(n,'');return}
  if(n.nodeType===1){if(n.closest(skip))return;for(const a of attrs)if(n.hasAttribute(a))update(n,a)}
@@ -968,7 +975,7 @@ function scan(n){
 window.setFanLanguage=change;function change(v){if(parent!==window&&parent.document.documentElement.lang!==v)parent.fanLanguage(v);
  language=v;document.documentElement.lang=v;
  for(const p of pickers){p.value=v;p.setAttribute('aria-label', ['言語','Language','语言'][langs.indexOf(v)])}
- for(const r of roots)scan(r);
+ for(const r of roots)scan(r);window.dispatchEvent(new Event('fanlanguage'));
  try{localStorage.setItem(key,v)}catch{}
 }
 for(const root of roots){

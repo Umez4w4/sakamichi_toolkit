@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eee3c8;color:#191a17;font-family:Arial,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}nav{display:flex;background:#191a17;padding:env(safe-area-inset-top) 1% 0;align-items:stretch}a,button{display:flex;align-items:center;justify-content:center;background:none;border:0;color:#eee3c8;flex:1;text-decoration:none;font:bold 14px Arial;gap:8px;min-height:48px;cursor:pointer}a b,button b{color:#efb538;font:italic 1000 19px Arial}a.active,button:hover,a:hover{background:#ca3020;color:white}a.active b{color:white}main{position:relative;flex:1}iframe{position:absolute;inset:0;width:100%;height:100%;border:none;background:#eee3c8}iframe[hidden]{display:none}
 @media(max-width:800px){nav{padding-inline:0}a,button{flex-direction:column;gap:2px;font-size:11px;min-height:54px;padding:4px 0}a b,button b{font-size:16px}}
-</style><body><nav></nav><main></main><script src="assets/paths.js"></script><script src="assets/members.js"></script>
+</style><body><nav></nav><main></main><script src="assets/paths.js"></script><script src="assets/roster.js"></script><script src="assets/members.js"></script>
 <script>
 const files=['01_logging_events','02_logging_fansa','03_logging_locations','04_photo_album','05_logging_dialogues'],tabs=[],frames=[],nav=document.querySelector('nav');
 let lang='ja';try{lang=localStorage.getItem('fanres.interface.ja')||'ja'}catch{}

@@ -340,7 +340,7 @@ body :is(.lite-dialogue,.lite-popover,.workspace) :is(input,textarea,select,butt
 body .lite-visibility-grid .lite-visibility-option{overflow-wrap:anywhere}
 body .lite-member-text strong,body .lite-member-text small{font-family:Arial,sans-serif!important}
 body #liteDialogueEditor .lite-member-generation{border-radius:0!important}
-</style><link rel="stylesheet" href="assets/mobile.css"></head>
+</style><link rel="stylesheet" href="assets/mobile.css"><link rel="stylesheet" href="assets/picker.css"><script src="assets/picker.js"></script></head>
 <body>
 <header class="lite-head"><div class="lite-brand"><svg width="78" height="42" viewBox="0 0 78 42"><circle cx="23" cy="21" r="20" fill="#ca3020"/><path d="M1 33L76 0 60 23Z" fill="#191a17"/><path d="M28 32L70 23 66 30Z" fill="#ca3020"/></svg>FANRES</div><strong class="section5">/　会話レポート　05</strong><div class="lite-top-actions"><button class="lite-btn" id="liteSwitchTemplate">テンプレートを選択</button><button class="lite-btn" id="liteSaveProject">⌑ JSON 保存</button><button class="lite-btn accent" id="liteExportPng">⇩ PNG 出力</button></div></header>
 <header class="header"><div class="headinner"><div class="logo"><div class="logo-icon">✿</div><div><div class="logo-name">Meeguri Atelier <span style="color:#e69cc4">♡</span></div><div class="logo-sub">ミーグリレポ MAKER · DESIGN STUDIO</div></div></div><nav class="main-tabs"><button class="tab active" data-mode="template">✧ テンプレート編集</button><button class="tab" data-mode="report">♡ レポート入力</button><button class="tab" data-mode="people">◉ 人物管理</button></nav><div class="head-actions"><button class="btn" id="exportSvg">⇩ SVG</button><button class="btn primary" id="exportPng">⇩ PNG 出力</button><span class="status" id="saveStatus">編集内容はこのブラウザに自動保存</span></div></div></header>
@@ -1083,30 +1083,14 @@ function liteGalleryThumb(entry,masterImage){
 }
 function liteGalleryHTML(hostId,search,selected,options={}){
  const box=liteEls(hostId);if(!box)return;
- const norm=s=>String(s||'').normalize('NFKC').toLowerCase();
- const filter=norm(search.trim());
- const entries=liteGalleryEntries().filter(x=>!options.idolOnly||!x.me).filter(x=>!filter||[x.jp,x.romaji,x.sub].some(s=>norm(s).includes(filter)));
- const master=tpl.people.find(p=>p.name===LITE_MASTER[liteGroup()])||tpl.people.find(p=>p.name&&liteMatchMember(p)?.group===liteGroup());
- const masterPhoto='';
- box.style.setProperty('--lite-gallery-master',masterPhoto?`url("${masterPhoto}")`:'none');
- const top=box.scrollTop;
- const openStates=box.dataset.renderGroup===liteGroup()?new Map([...box.querySelectorAll('details.lite-member-generation')].map(d=>[d.dataset.gen,d.open])):new Map();
- box.dataset.renderGroup=liteGroup();
- const buckets=new Map();
- for(const e of entries){const key=e.me?'self':e.gen<0?'other':e.gen||'other';if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(e)}
- // Correct order even when a search returns only a subset.
- const ordered=[...(buckets.has('self')?['self']:[]),...[...buckets.keys()].filter(k=>typeof k==='number').sort((a,b)=>a-b),...(buckets.has('other')?['other']:[])];
- box.innerHTML=ordered.map(g=>{
-  const a=buckets.get(g),label=g==='self'?'自分':g==='other'?'その他':`${['零','一','二','三','四','五','六','七'][g]||g}期生`;
-  const tiles=a.map(e=>{
-   const surname=e.m&&e.sub.endsWith(e.jp)?e.sub.slice(0,-e.jp.length):e.romaji;
-   const second=e.me?'Me':[e.romaji,e.m?.group].filter(Boolean).join(' · ');
-   return `<button type="button" class="lite-member-choice${e.id===selected?' is-selected':''}" data-lite-member="${esc(e.id)}" role="radio" aria-checked="${e.id===selected?'true':'false'}" aria-label="${esc(e.sub+' '+e.romaji)}" title="${esc(e.sub+' / '+e.romaji)}">${liteGalleryThumb(e,masterPhoto)}<span class="lite-member-text"><strong>${esc(e.jp)}</strong><small>${esc(second)}</small></span></button>`;
-  }).join('');
-  return `<details class="lite-member-generation" data-gen="${esc(g)}" ${openStates.get(String(g))===false?'':'open'}><summary>${esc(label)}<span class="lite-generation-count">${a.length}人</span></summary><div class="lite-generation-grid" role="radiogroup" aria-label="${esc(label)}">${tiles}</div></details>`;
- }).join('')||'<div class="lite-gallery-empty">該当するメンバーはいません</div>';
- box.scrollTop=top;
+ const rows=liteGalleryEntries().filter(e=>!e.me||!options.idolOnly).map(e=>({...e,full:e.jp,group:e.m?.group,generation:e.gen,image:litePhotoForTile(e)}));
+ Picker.show(box,rows,{selected:[selected],prefer:liteGroup(),query:search});
 }
+window.addEventListener('fanlanguage',()=>{
+ if(!liteReady)return;
+ litePersonOptionHTML();liteIntroRefreshGallery();
+ if(liteActive){const it=report.items.find(t=>t.id===liteActive),p=tpl.people.find(x=>x.id===it?.speaker);liteGalleryHTML('liteDialogSpeaker',liteEls('liteDialogSearch').value,p?.id===liteMyPerson()?.id?'__me__':liteMatchMember(p||{})?.key||liteSpeaker)}
+});
 function litePersonOptionHTML(){
  liteGalleryHTML('litePersonSelect',liteEls('liteSearch').value||'',liteSpeaker);
  litePersonPreview();
@@ -1114,8 +1098,8 @@ function litePersonOptionHTML(){
 function litePersonPreview(){
  const m=LITE_MEMBERS.find(m=>m.key===liteSpeaker),p=liteSpeaker==='__me__'?liteMyPerson():tpl.people.find(p=>p.id===liteSpeaker),item=m||p;const box=liteEls('litePersonPreview');
  if(!item){box.innerHTML='';liteUpdateIdolPhotoControls();return}
- const c1=item.c1||p?.color1||'#f2adce',c2=item.c2||p?.color2||'#987ac1',jp=m?.jp||personJapaneseName(p||{name:'自分'}),sub=m?.full||(p?.name?'テンプレートの人物':'自分');
- box.innerHTML=`<div class="lite-person-pill"><span class="circle" style="--pc1:${esc(c1)};--pc2:${esc(c2)}"></span><div><strong>${esc(jp||'自分')}</strong><small>${esc(sub)}</small></div></div>`;
+ const c1=item.c1||p?.color1||'#f2adce',c2=item.c2||p?.color2||'#987ac1',jp=m?Picker.label(m):personJapaneseName(p||{name:'自分'}),sub=m?.group||(p?.name?'テンプレートの人物':'自分');
+ box.innerHTML=`<div class="lite-person-pill fp-value"><span class="circle" style="--pc1:${esc(c1)};--pc2:${esc(c2)}"></span><div><strong>${esc(jp||'自分')}</strong><small>${esc(sub)}</small></div></div>`;
  liteUpdateIdolPhotoControls();
 }
 // Preview the exact idol selected in the speaker list, without changing others.
@@ -1139,8 +1123,8 @@ function liteUpdateIdolPhotoControls(){
  const member=LITE_MEMBERS.find(m=>m.key===liteSpeaker);
  const person=liteSelectedIdolPerson(false);
  const master=member?tpl.people.find(p=>p.name===LITE_MASTER[member.group])||tpl.people.find(p=>String(p.name||'').trim()):null;
- const photo=person?.image||(!person&&member?null:'')||'';
- const title=isMe?'自分':member?.jp||person&&personJapaneseName(person)||'アイドル';
+ const photo=person?person.image||'':member?.image||'';
+ const title=isMe?'自分':member?Picker.label(member):person&&personJapaneseName(person)||'アイドル';
  liteEls('liteIdolPhotoName').textContent=title;
  const label=liteEls('liteIdolPhotoStatus');
  label.textContent=isMe?'自分の写真は下の「自分のアイコン」で変更できます':!photo?'写真なし · アップロードしてください':person?.image?'写真を読み込み済み · 変更できます':'グループの写真を使用中 · 変更できます';
@@ -1651,7 +1635,7 @@ function update(node,attr){
  }
  if(value!==src||prev)info[attr]={last:value,src};
 }
-const skip='.lite-member-text,.hist-member-tile strong,#choose option:not(:first-child),script,style,svg:not(#histChart),canvas,.hist-member-tile strong,.hist-profile-item strong,#histChartLegend,.hist-total-card strong,textarea,.langpick,#previewPages svg,.lite-member-text strong,[contenteditable=true]',attrs=['title','aria-label','placeholder','alt'];
+const skip='.fp,.fp-value,.lite-member-text,.hist-member-tile strong,#choose option:not(:first-child),script,style,svg:not(#histChart),canvas,.hist-member-tile strong,.hist-profile-item strong,#histChartLegend,.hist-total-card strong,textarea,.langpick,#previewPages svg,.lite-member-text strong,[contenteditable=true]',attrs=['title','aria-label','placeholder','alt'];
 function scan(n){
  if(n.nodeType===3){if(n.parentElement?.closest('#list')&&document.querySelector('#sel'))return;if(n.parentElement?.closest('#histChart')&&n.parentElement.tagName!=='text')return;if(!n.parentElement?.closest(skip))update(n,'');return}
  if(n.nodeType===1){if(n.closest(skip))return;for(const a of attrs)if(n.hasAttribute(a))update(n,a)}
@@ -1660,7 +1644,7 @@ function scan(n){
 window.setFanLanguage=change;function change(v){if(parent!==window&&parent.document.documentElement.lang!==v)parent.fanLanguage(v);
  language=v;document.documentElement.lang=v;
  for(const p of pickers){p.value=v;p.setAttribute('aria-label', ['言語','Language','语言'][langs.indexOf(v)])}
- for(const r of roots)scan(r);
+ for(const r of roots)scan(r);window.dispatchEvent(new Event('fanlanguage'));
  try{localStorage.setItem(key,v)}catch{}
 }
 for(const root of roots){

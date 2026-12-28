@@ -399,7 +399,7 @@ body #historyPage .hist-panel .hist-panel-h,body .workspace .lite-line,body .wor
 body .workspace .lite-rail-pill{display:none!important}
 body #historyPage .hist-day-icon{box-shadow:none!important}
 body .workspace .lite-field :is(input,select){border-color:var(--i)!important}
-</style><link rel="stylesheet" href="assets/mobile.css"></head>
+</style><link rel="stylesheet" href="assets/mobile.css"><link rel="stylesheet" href="assets/picker.css"><script src="assets/picker.js"></script></head>
 <body class="hist-show-history">
 <header class="lite-head"><div class="lite-brand"><svg width="78" height="42" viewBox="0 0 78 42"><circle cx="23" cy="21" r="20" fill="#ca3020"/><path d="M1 33L76 0 60 23Z" fill="#191a17"/><path d="M28 32L70 23 66 30Z" fill="#ca3020"/></svg>FANRES</div><nav class="hist-tabs" aria-label="機能の切り替え"><button id="histNavHistory" type="button" role="tab" aria-selected="true" class="is-active">✿ イベント履歴・統計</button><button id="histNavReport" type="button" role="tab" aria-selected="false">♡ ミーグリレポ</button></nav><div class="lite-top-actions"><button class="lite-btn" id="liteSwitchTemplate">⇧ テンプレート</button><button class="lite-btn" id="liteSaveProject">⌑ JSON 保存</button><button class="lite-btn accent" id="liteExportPng">⇩ PNG 出力</button></div></header>
 <header class="header"><div class="headinner"><div class="logo"><div class="logo-icon">✿</div><div><div class="logo-name">Meeguri Atelier <span style="color:#e69cc4">♡</span></div><div class="logo-sub">ミーグリレポ MAKER · DESIGN STUDIO</div></div></div><nav class="main-tabs"><button class="tab active" data-mode="template">✧ テンプレート編集</button><button class="tab" data-mode="report">♡ レポート入力</button><button class="tab" data-mode="people">◉ 人物管理</button></nav><div class="head-actions"><button class="btn" id="exportSvg">⇩ SVG</button><button class="btn primary" id="exportPng">⇩ PNG 出力</button><span class="status" id="saveStatus">編集内容はこのブラウザに自動保存</span></div></div></header>
@@ -1239,30 +1239,14 @@ function liteGalleryThumb(entry,masterImage){
 }
 function liteGalleryHTML(hostId,search,selected,options={}){
  const box=liteEls(hostId);if(!box)return;
- const norm=s=>String(s||'').normalize('NFKC').toLowerCase();
- const filter=norm(search.trim());
- const entries=liteGalleryEntries().filter(x=>!options.idolOnly||!x.me).filter(x=>!filter||[x.jp,x.romaji,x.sub].some(s=>norm(s).includes(filter)));
- const master=tpl.people.find(p=>p.name===LITE_MASTER[liteGroup()])||tpl.people.find(p=>p.name&&liteMatchMember(p)?.group===liteGroup());
- const masterPhoto=''; // No shared master image: report thumbnails come from imported JSONs.
- box.style.setProperty('--lite-gallery-master',masterPhoto?`url("${masterPhoto}")`:'none');
- const top=box.scrollTop;
- const openStates=box.dataset.renderGroup===liteGroup()?new Map([...box.querySelectorAll('details.lite-member-generation')].map(d=>[d.dataset.gen,d.open])):new Map();
- box.dataset.renderGroup=liteGroup();
- const buckets=new Map();
- for(const e of entries){const key=e.me?'self':e.gen<0?'other':e.gen||'other';if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(e)}
- // Correct order even when a search returns only a subset.
- const ordered=[...(buckets.has('self')?['self']:[]),...[...buckets.keys()].filter(k=>typeof k==='number').sort((a,b)=>a-b),...(buckets.has('other')?['other']:[])];
- box.innerHTML=ordered.map(g=>{
-  const a=buckets.get(g),label=g==='self'?'自分':g==='other'?'その他':`${['零','一','二','三','四','五','六','七'][g]||g}期生`;
-  const tiles=a.map(e=>{
-   const surname=e.m&&e.sub.endsWith(e.jp)?e.sub.slice(0,-e.jp.length):e.romaji;
-   const second=e.me?'Me':[e.romaji,e.m?.group].filter(Boolean).join(' · ');
-   return `<button type="button" class="lite-member-choice${e.id===selected?' is-selected':''}" data-lite-member="${esc(e.id)}" role="radio" aria-checked="${e.id===selected?'true':'false'}" aria-label="${esc(e.sub+' '+e.romaji)}" title="${esc(e.sub+' / '+e.romaji)}">${liteGalleryThumb(e,masterPhoto)}<span class="lite-member-text"><strong>${esc(e.jp)}</strong><small>${esc(second)}</small></span></button>`;
-  }).join('');
-  return `<details class="lite-member-generation" data-gen="${esc(g)}" ${openStates.get(String(g))===false?'':'open'}><summary>${esc(label)}<span class="lite-generation-count">${a.length}人</span></summary><div class="lite-generation-grid" role="radiogroup" aria-label="${esc(label)}">${tiles}</div></details>`;
- }).join('')||'<div class="lite-gallery-empty">人物JSONを読み込んでください（イベント履歴、または左下のアップロード）。</div>';
- box.scrollTop=top;
+ const rows=liteGalleryEntries().filter(e=>!e.me||!options.idolOnly).map(e=>({...e,full:e.jp,group:e.m?.group,generation:e.gen,image:litePhotoForTile(e)}));
+ Picker.show(box,rows,{selected:[selected],prefer:liteGroup(),query:search});
 }
+window.addEventListener('fanlanguage',()=>{
+ if(!liteReady)return;
+ litePersonOptionHTML();liteIntroRefreshGallery();
+ if(liteActive){const it=report.items.find(t=>t.id===liteActive),p=tpl.people.find(x=>x.id===it?.speaker);liteGalleryHTML('liteDialogSpeaker',liteEls('liteDialogSearch').value,p?.id===liteMyPerson()?.id?'__me__':liteMatchMember(p||{})?.key||liteSpeaker)}
+});
 function litePersonOptionHTML(){
  liteGalleryHTML('litePersonSelect',liteEls('liteSearch').value||'',liteSpeaker);
  litePersonPreview();
@@ -1272,8 +1256,8 @@ function litePersonOptionHTML(){
 function litePersonPreview(){
  const m=liteImportedByKey(liteSpeaker),p=liteSpeaker==='__me__'?liteMyPerson():tpl.people.find(p=>p.id===liteSpeaker),item=m||p;const box=liteEls('litePersonPreview');
  if(!item){box.innerHTML='';liteUpdateIdolPhotoControls();return}
- const c1=item.c1||p?.color1||'#f2adce',c2=item.c2||p?.color2||'#987ac1',jp=m?.jp||personJapaneseName(p||{name:'自分'}),sub=m?.full||(p?.name?'テンプレートの人物':'自分');
- box.innerHTML=`<div class="lite-person-pill"><span class="circle" style="--pc1:${esc(c1)};--pc2:${esc(c2)}"></span><div><strong>${esc(jp||'自分')}</strong><small>${esc(sub)}</small></div></div>`;
+ const c1=item.c1||p?.color1||'#f2adce',c2=item.c2||p?.color2||'#987ac1',jp=m?Picker.label(m):personJapaneseName(p||{name:'自分'}),sub=m?.group||(p?.name?'テンプレートの人物':'自分');
+ box.innerHTML=`<div class="lite-person-pill fp-value"><span class="circle" style="--pc1:${esc(c1)};--pc2:${esc(c2)}"></span><div><strong>${esc(jp||'自分')}</strong><small>${esc(sub)}</small></div></div>`;
  liteUpdateIdolPhotoControls();
 }
 // Preview the exact idol selected in the speaker list, without changing others.
@@ -1298,7 +1282,7 @@ function liteUpdateIdolPhotoControls(){
  const person=liteSelectedIdolPerson(false);
  const master=member?tpl.people.find(p=>p.name===LITE_MASTER[member.group])||tpl.people.find(p=>String(p.name||'').trim()):null;
  const photo=person?._litePhotoCustomized?(person.image||''):(member?.image||person?.image||'');
- const title=isMe?'自分':member?.jp||person&&personJapaneseName(person)||'アイドル';
+ const title=isMe?'自分':member?Picker.label(member):person&&personJapaneseName(person)||'アイドル';
  liteEls('liteIdolPhotoName').textContent=title;
  const label=liteEls('liteIdolPhotoStatus');
  label.textContent=isMe?'自分の写真は下の「自分のアイコン」で変更できます':!photo?'写真なし · アップロードしてください':person?.image?'写真を読み込み済み · 変更できます':'グループの写真を使用中 · 変更できます';
@@ -1788,7 +1772,7 @@ function hAvatar(p,size=''){const a=/^#[\da-f]{6}$/i.test(p.c1||'')?p.c1:'#dab3c
 function evtName(ev){if(ev.type==='meeguri'||ev.type==='real')return `${groupJP(ev.group)} ${ev.single?ordinal(ev.single):''} · ${TYPES[ev.type]}`;return ev.title||`${groupJP(ev.group)} · ${TYPES[ev.type]}`}
 function dateLabel(ev){const base=String(ev.date||'').slice(2).replace(/-/g,'/');return (ev.type==='meeguri'||ev.type==='real')&&ev.session?`${base}/${ev.session}部`:base}
 function memberLabel(ev){if(!ev.members?.length)return 'メンバー未設定';if(ev.type==='live')return `${ev.members.length}名のメンバー`;
- if(ev.members.length===1)return profile(ev.members[0]).jp;return `${profile(ev.members[0]).jp} ほか${ev.members.length-1}名`}
+ if(ev.members.length===1)return Picker.label(profile(ev.members[0]));return `${Picker.label(profile(ev.members[0]))} ほか${ev.members.length-1}名`}
 function validDate(s){return /^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+'T12:00:00Z'))}
 function normalizeEvent(e){if(!e||!validDate(e.date)||!TYPES[e.type])return null;return {id:String(e.id||ids()),date:e.date,type:e.type,group:GROUPS.some(g=>g[0]===e.group)?e.group:'other',members:Array.from(new Set((Array.isArray(e.members)?e.members:[]).map(String))),single:numberOrNull(e.single,200),session:numberOrNull(e.session,20),venue:String(e.venue||''),tickets:numberOrNull(e.tickets,999),score:numberOrNull(e.score,5),response:numberOrNull(e.response,5),title:String(e.title||'').slice(0,100)}}
 function setWorkspace(which){const history=which==='history';document.body.classList.toggle('hist-show-history',history);H('historyPage').hidden=!history;H('histNavHistory').classList.toggle('is-active',history);H('histNavReport').classList.toggle('is-active',!history);H('histNavHistory').setAttribute('aria-selected',String(history));H('histNavReport').setAttribute('aria-selected',String(!history));H('liteImportModal').classList.add('hidden');hideDayPopup();if(history)renderHistory();else{reportMonth=(report.info?.date||currentISO()).slice(0,7);renderReportCalendar();}}
@@ -1809,16 +1793,18 @@ async function unzipEntries(arrayBuffer){const dv=new DataView(arrayBuffer),u=ne
  if(!/\.person\.json$/i.test(name)&&!(/\.json$/i.test(name)&&!name.endsWith('/')))continue;
  if(dv.getUint32(localOffset,true)!==0x04034b50)continue;const start=localOffset+30+dv.getUint16(localOffset+26,true)+dv.getUint16(localOffset+28,true),compressed=u.slice(start,start+len);let bytes;if(method===0)bytes=compressed;else if(method===8){if(!('DecompressionStream'in window))throw Error('このブラウザは ZIP の解凍に対応していません');const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));bytes=new Uint8Array(await new Response(stream).arrayBuffer())}else continue;
  out.push({name,text:new TextDecoder('utf-8').decode(bytes)})}return out}
-async function importProfiles(files){let ok=0,skip=0,failed=0;for(const file of files){try{const entries=/\.zip$/i.test(file.name)?await unzipEntries(await file.arrayBuffer()):[{name:file.name,text:await file.text()}];for(const entry of entries){try{const obj=JSON.parse(entry.text);const p=guessProfile(obj,entry.name);p.fromFolder=false;if(!p){skip++;continue}const ix=hst.profiles.findIndex(x=>x.id===p.id);if(ix<0)hst.profiles.push(p);else hst.profiles[ix]={...hst.profiles[ix],...p};ok++}catch(err){skip++;console.warn('Skipped profile',entry.name,err)}}}catch(err){failed++;console.error('Profile import failed',file.name,err)}}
- H('histImportStatus').textContent=`✓ ${ok} 件読み込み · 対象外 ${skip} · エラー ${failed}`;persistHistory();renderHistory();renderReportCalendar();window.__meeguriProfilesChanged?.();if(ok)toast(`${ok}件の人物JSONを読み込みました ♡`);if(failed)alert('一部ZIP/JSONを読み込めませんでした。Chrome または Edge で再試行してください。')}
+async function importProfiles(files){const shared=[];let ok=0,skip=0,failed=0;for(const file of files){try{const entries=/\.zip$/i.test(file.name)?await unzipEntries(await file.arrayBuffer()):[{name:file.name,text:await file.text()}];for(const entry of entries){try{const obj=JSON.parse(entry.text);shared.push(Fan.parse(obj,entry.name,readGroup(entry.name,obj.person||obj)||viewGroup));ok++}catch(err){skip++;console.warn('Skipped profile',entry.name,err)}}}catch(err){failed++;console.error('Profile import failed',file.name,err)}}
+ await Fan.addMany(shared);H('histImportStatus').textContent=`✓ ${ok} 件読み込み · 対象外 ${skip} · エラー ${failed}`;persistHistory();renderHistory();renderReportCalendar();window.__meeguriProfilesChanged?.();if(ok)toast(`${ok}件の人物JSONを読み込みました ♡`);if(failed)alert('一部ZIP/JSONを読み込めませんでした。Chrome または Edge で再試行してください。')}
 window.__chronicleImportPeople=importProfiles;
 function groupButtons(){H('histGroupButtons').innerHTML=GROUPS.map(g=>`<button type="button" data-hgroup="${g[0]}" class="${g[0]===viewGroup?'active':''}">${E(g[1])}</button>`).join('')}
 function eventIsMulti(){return ['live','other'].includes(H('histEventType').value)}
 function updateEventType(){const multi=eventIsMulti();H('histMeetFields').hidden=multi;H('histOtherTitleWrap').hidden=!multi;H('histAllWrap').hidden=!multi;H('histSelectionHint').textContent=multi?'複数選択できます。「全員を選択」はこのグループの全員を選びます。':'ミーグリ・リアミはメンバー1人だけ選択できます。';if(!multi&&selected.size>1){selected=new Set([Array.from(selected)[0]])}renderMemberGallery()}
-function renderMemberGallery(){const grouped=new Map(),q=norm(H('histMemberSearch').value);const list=hst.profiles.filter(p=>p.group===viewGroup).filter(p=>!q||norm(p.jp+' '+p.short+' '+p.romaji).includes(q));for(const p of list){const key=p.gen||0;if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(p)}
- const box=H('histMemberGallery'),opened=new Map([...box.querySelectorAll('details.hist-generation')].map(el=>[el.dataset.gen,el.open]));box.innerHTML=[...grouped.entries()].sort(([a],[b])=>a-b).map(([gen,people])=>{const label=gen?['','一','二','三','四','五','六','七'][gen]+'期生':'その他・期生未設定';return `<details class="hist-generation" data-gen="${gen}" ${opened.get(String(gen))===false?'':'open'}><summary>${label}<span>${people.length}人</span></summary><div class="hist-generation-grid">${people.map(p=>`<button type="button" class="hist-member-tile ${selected.has(p.id)?'selected':''}" data-hmember="${E(p.id)}" title="${E(p.jp)}">${hAvatar(p)}<span style="min-width:0"><strong>${E(p.jp)}</strong><small>${E(p.romaji)}</small></span></button>`).join('')}</div></details>`}).join('')||'<p class="hist-hint" style="padding:12px">取込済みメンバーがいません。上の「人物JSON・ZIPを読み込む」から追加してください。</p>';
+function renderMemberGallery(){
+ const box=H('histMemberGallery');
+ Picker.show(box,hst.profiles.filter(p=>p.group===viewGroup).map(p=>({...p,full:p.jp,generation:p.gen})),{type:'history',fixed:viewGroup,selected:[...selected],query:H('histMemberSearch').value});
  const all=hst.profiles.filter(p=>p.group===viewGroup);H('histSelectAll').checked=!!all.length&&all.every(p=>selected.has(p.id));}
-function switchGroup(g){viewGroup=g;selected=new Set;groupButtons();renderMemberGallery()}
+window.addEventListener('fanlanguage',()=>{renderMemberGallery();renderProfiles();renderEventList()});
+function switchGroup(g){H('histMemberSearch').value='';viewGroup=g;selected=new Set;groupButtons();renderMemberGallery()}
 function resetEventForm(){editing=null;H('histFormTitle').textContent='イベントを追加';H('histSaveEvent').textContent='✿ イベントを保存';H('histDeleteEvent').hidden=true;viewGroup='Nogizaka46';selected=new Set;groupButtons();H('histEventType').value='meeguri';H('histEventDate').value=currentISO();H('histVenue').value='';H('histSingle').value='';H('histSession').value='';H('histTickets').value='';H('histEventTitle').value='';H('histMemberSearch').value='';H('histScoreControl').dataset.rating='';H('histResponseControl').dataset.rating='';updateEventType();drawRating('score');drawRating('response')}
 function editEvent(id){const ev=hst.events.find(e=>e.id===id);if(!ev)return;editing=id;viewGroup=ev.group;selected=new Set(ev.members);groupButtons();H('histFormTitle').textContent='イベントを編集';H('histSaveEvent').textContent='変更を保存';H('histDeleteEvent').hidden=false;H('histEventType').value=ev.type;H('histEventDate').value=ev.date;H('histVenue').value=ev.venue||'';H('histSingle').value=ev.single??'';H('histSession').value=ev.session??'';H('histTickets').value=ev.tickets??'';H('histEventTitle').value=ev.title||'';H('histMemberSearch').value='';H('histScoreControl').dataset.rating=ev.score??'';H('histResponseControl').dataset.rating=ev.response??'';updateEventType();drawRating('score');drawRating('response');H('historyPage').scrollIntoView({behavior:'smooth',block:'start'})}
 function readEventForm(){const type=H('histEventType').value;const date=H('histEventDate').value,members=Array.from(selected);if(!validDate(date))throw Error('正しい日付を入力してください。');if(!members.length)throw Error('メンバーを選択してください。');if(['meeguri','real'].includes(type)&&members.length!==1)throw Error('ミーグリ・リアミは1人のみ選択してください。');let single=null,session=null;if(['meeguri','real'].includes(type)){single=numberOrNull(H('histSingle').value,200);session=numberOrNull(H('histSession').value,10);if(!single||!session)throw Error('シングル番号と部数を入力してください。')}
@@ -1850,7 +1836,7 @@ window.__hist_restoreEventOnTemplateLoad=()=>{
 };
 function syncFromReport(){const ev=hst.events.find(e=>e.id===report.eventId);if(!ev)return;ev.date=report.info.date||ev.date;ev.venue=report.info.location||'';ev.tickets=report.info.tickets??null;ev.score=report.info.score??null;ev.response=report.info.response??null;report.info.dateDisplay=dateLabel(ev);persistHistory();renderReportCalendar();if(liteReady)scheduleRender();}
 function renderEventList(){const type=H('histListFilter').value,group=H('histListGroup').value;const records=hst.events.filter(ev=>(type==='all'||ev.type===type)&&(group==='all'||ev.group===group)).sort((a,b)=>b.date.localeCompare(a.date)||(b.session||0)-(a.session||0));H('histListCount').textContent=records.length+' 件';H('histEventList').innerHTML=records.map(ev=>`<button type="button" class="hist-event-row" data-hedit="${E(ev.id)}"><span class="hist-event-date">${E(ev.date.replaceAll('-','/'))}</span>${ev.type==='live'?'<span style="font-size:23px;color:#83b2d4">♫</span>':hAvatar(profile(ev.members[0]||''),'sm')}<span class="hist-event-title"><strong>${E(evtName(ev))} ${ev.session?'· '+ev.session+'部':''}</strong><small>${E(memberLabel(ev))} · ${E(ev.venue||'会場未設定')}</small></span><span style="color:#c39fc2">✎</span></button>`).join('')||'<p class="hist-hint" style="padding:18px">まだイベントの記録がありません。左のフォームから追加できます。</p>'}
-function renderProfiles(){const q=norm(H('histProfileSearch').value),ps=hst.profiles.filter(p=>!q||norm(p.jp+' '+p.romaji).includes(q));H('histProfileCount').textContent=`· ${hst.profiles.length} 件取込`;H('histProfilePreview').innerHTML=ps.slice(0,100).map(p=>`<div class="hist-profile-item">${hAvatar(p,'sm')}<div><strong title="${E(p.jp)}">${E(p.jp)}</strong><small>${p.imported?'✓ JSON':'基本名簿'}</small></div>${p.imported?`<button class="hist-profile-rename" type="button" data-hrename="${E(p.id)}" title="日本語名を編集">✎</button>`:''}</div>`).join('')||'<div class="hist-hint">該当する人物がいません。</div>'}
+function renderProfiles(){const q=norm(H('histProfileSearch').value),ps=hst.profiles.filter(p=>!q||norm(p.jp+' '+p.romaji+' '+Picker.label(p)).includes(q));H('histProfileCount').textContent=`· ${hst.profiles.length} 件取込`;H('histProfilePreview').innerHTML=ps.slice(0,100).map(p=>`<div class="hist-profile-item">${hAvatar(p,'sm')}<div><strong class="fp-value">${E(Picker.label(p))}</strong><small>${p.imported?'✓ JSON':'基本名簿'}</small></div>${p.imported?`<button class="hist-profile-rename" type="button" data-hrename="${E(p.id)}" title="日本語名を編集">✎</button>`:''}</div>`).join('')||'<div class="hist-hint">該当する人物がいません。</div>'}
 function trackedEvent(ev){return ev.type==='meeguri'||ev.type==='real'||(ev.type==='other'&&H('histIncludeOthers').checked)||(ev.type==='live'&&H('histIncludeLive').checked)}
 function statData(){const all=hst.events.filter(trackedEvent).sort((a,b)=>a.date.localeCompare(b.date)),dates=[...new Set(all.map(e=>e.date))];const counts=new Map();for(const ev of all){for(const member of ev.members)counts.set(member,(counts.get(member)||0)+1)}const ranked=[...counts.entries()].sort((a,b)=>b[1]-a[1]||profile(a[0]).jp.localeCompare(profile(b[0]).jp,'ja'));const top=hst.chartLimit===null?ranked:ranked.slice(0,hst.chartLimit);return{all,dates,counts,top,rankedCount:ranked.length}}
 function renderKpis(){const groups=new Set(hst.events.map(e=>e.group));const met=new Set(hst.events.filter(e=>e.type==='meeguri'||e.type==='real').flatMap(e=>e.members));const visits=hst.events.filter(e=>e.type==='meeguri'||e.type==='real').length;const values=[['イベント参加',hst.events.length],['ミーグリ・リアミ',visits],['会ったメンバー',met.size],['記録したグループ',groups.size]];H('histKpis').innerHTML=values.map(([k,v])=>`<div class="hist-kpi"><label>${k}</label><strong>${v}</strong></div>`).join('')}
@@ -2023,7 +2009,7 @@ function loadYear(){
  R(k+'Search').value='';
  R(k).innerHTML=(k==='events'?yearEvents:memberIds).map((v,i)=>{
  const p=k==='members'?person(v):null;
- const label=p?p.jp+' · '+groupShort(p.group):dateLabel(v)+'　'+evtName(v)+' '+v.venue+' · '+memberLabel(v);
+ const label=p?Picker.label(p)+' · '+groupShort(p.group):dateLabel(v)+'　'+evtName(v)+' '+v.venue+' · '+memberLabel(v);
  const search=p?p.romaji:v.members.map(id=>person(id).jp).join(' ')+' '+v.date+' '+TYPES[v.type];
  return `<label class="opt" data-q="${E(norm(label+' '+search))}"><input type="checkbox" data-i="${i}" ${omitted[k].has(p?v:v.id)?'':'checked'}>${p?'':'<i style="background:'+colors[v.type]+'"></i>'}<span>${E(label)}</span></label>`
  }).join('');R(k).scrollTop=0;
@@ -2312,7 +2298,7 @@ function update(node,attr){
  }
  if(value!==src||prev)info[attr]={last:value,src};
 }
-const skip='.lite-member-text,.hist-member-tile strong,#choose option:not(:first-child),script,style,svg:not(#histChart),canvas,.hist-member-tile strong,.hist-profile-item strong,#histChartLegend,.hist-total-card strong,textarea,.langpick,#previewPages,[contenteditable=true]',attrs=['title','aria-label','placeholder','alt'];
+const skip='.fp,.fp-value,.lite-member-text,.hist-member-tile strong,#choose option:not(:first-child),script,style,svg:not(#histChart),canvas,.hist-member-tile strong,.hist-profile-item strong,#histChartLegend,.hist-total-card strong,textarea,.langpick,#previewPages,[contenteditable=true]',attrs=['title','aria-label','placeholder','alt'];
 function scan(n){
  if(n.nodeType===3){if(n.parentElement?.closest('#list')&&document.querySelector('#sel'))return;if(n.parentElement?.closest('#histChart')&&n.parentElement.tagName!=='text')return;if(!n.parentElement?.closest(skip))update(n,'');return}
  if(n.nodeType===1){if(n.closest(skip))return;for(const a of attrs)if(n.hasAttribute(a))update(n,a)}
@@ -2321,7 +2307,7 @@ function scan(n){
 window.setFanLanguage=change;function change(v){if(parent!==window&&parent.document.documentElement.lang!==v)parent.fanLanguage(v);
  language=v;document.documentElement.lang=v;
  for(const p of pickers){p.value=v;p.setAttribute('aria-label', ['言語','Language','语言'][langs.indexOf(v)])}
- for(const r of roots)scan(r);
+ for(const r of roots)scan(r);window.dispatchEvent(new Event('fanlanguage'));
  try{localStorage.setItem(key,v)}catch{}
 }
 for(const root of roots){
