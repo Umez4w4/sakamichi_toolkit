@@ -68,7 +68,7 @@ footer{line-height:1.6;gap:6px}footer a{font-size:11px}details{border-top:2px so
 summary{font-size:14px}#tip{color:#25475a}#count{font-size:13px}.compact{gap:6px}.compact>*{min-width:0}.compact input{width:100%}#fit{padding:6px}
 @media(max-width:850px){main{display:block;height:auto}header{height:auto;min-height:54px;gap:6px;flex-wrap:wrap;padding:8px}header svg{width:35px}header small,header strong{display:none}header button{padding:7px;font-size:12px}article{height:auto;padding:11px}#stage{height:min(69vw,68dvh);flex:none;margin:10px 0}aside{border:0;border-top:3px solid}#bar strong{font-size:16px}#bar select{font-size:12px}#bar{gap:5px}}
 </style>
-<link rel="stylesheet" href="assets/mobile.css"></head><header><svg width="78" height="42" viewBox="0 0 78 42"><circle cx="23" cy="21" r="20" fill="#ca3020"/><path d="M1 33L76 0 60 23Z" fill="#191a17"/><path d="M28 32L70 23 66 30Z" fill="#ca3020"/></svg><strong>FANRES</strong><small> /　活動地図　03</small><span class="grow"></span><button id="restore">JSON 読込</button><input id="input" type="file" accept=".json,application/json" hidden><button id="backup">JSON 保存</button><button id="png">↓ PNG 保存</button></header>
+<link rel="stylesheet" href="assets/mobile.css"><script src="assets/frame.js"></script></head><header><svg width="78" height="42" viewBox="0 0 78 42"><circle cx="23" cy="21" r="20" fill="#ca3020"/><path d="M1 33L76 0 60 23Z" fill="#191a17"/><path d="M28 32L70 23 66 30Z" fill="#ca3020"/></svg><strong>FANRES</strong><small> /　活動地図　03</small><span class="grow"></span><button id="restore">JSON 読込</button><input id="input" type="file" accept=".json,application/json" hidden><button id="backup">JSON 保存</button><button id="png">↓ PNG 保存</button></header>
 <main><article>
 <div class="row" id="bar"><strong>活動地図</strong><span id="count"></span><span class="grow"></span><select id="layout" aria-label="配置"><option value="auto">均等グリッド</option><option value="hero">左を大きく</option><option value="band">上を大きく</option></select><select id="cols" aria-label="列数"><option value="0">自動列</option><option value="1">1 列</option><option value="2">2 列</option><option value="3">3 列</option><option value="4">4 列</option></select><button id="fit">拡大</button></div>
 <div id="stage"><div id="sheet"><div id="paper"></div><div id="hits"></div></div></div>
@@ -180,7 +180,7 @@ function paint(ctx,t,x,y,size,z){
  line('rail','#191a17',2.2*f);ctx.setLineDash([4*extent/size,4*extent/size]);line('rail','#fff7de',.95*f);
  ctx.restore()
 }
-function layout(){
+function layout(H=1120){
  const n=state.items.length,g=state.gap,all=[];
  function block(x,y,w,h){const bar=Math.min(68,Math.max(38,Math.round(h*.19)));all.push({x,y,w,h,mh:h-bar,bar})}
  function grid(x,y,w,h,num){
@@ -192,7 +192,7 @@ function layout(){
  for(let j=0;j<m;j++)block(x+j*(sw+g),y+r*(sh+g),sw,sh)
  }
  }
- const x=32,y=180,w=1536,h=838,part=state.split/100;
+ const x=32,y=180,w=1536,h=H-282,part=state.split/100;
  if(n>1&&state.layout==='hero'){const a=Math.round((w-g)*part);block(x,y,a,h);grid(x+a+g,y,w-a-g,h,n-1)}
  else if(n>1&&state.layout==='band'){const a=Math.round((h-g)*Math.min(part,n>7?.42:n>4?.54:.68));block(x,y,w,a);grid(x,y+a+g,w,h-a-g,n-1)}
  else if(n)grid(x,y,w,h,n);
@@ -210,8 +210,18 @@ async function raster(t,b){
  }
  await Promise.all(jobs);return c.toDataURL('image/png')
 }
-function poster(){
- const clear=false,height=1120,caption=defaults.caption,sub=defaults.sub,foot=defaults.foot,markText=(k,f)=>state[k]||f;
+function atlasFrame(o=Frame.value){
+ if(o.mode==='original')return preview
+ const H=Math.max(900,Math.min(4400,Frame.size(o).H))
+ const art=Frame.compose(poster(H,layout(H)),o)
+ if(o.z===1&&!o.x&&!o.y)return art
+ const y=Frame.size(o).H-34
+ return art.slice(0,-6)+'<g transform="translate(0 '+y+')"><rect width="1600" height="34" fill="#eee3c8"/><text x="28" y="23" font-family="Arial,sans-serif" font-size="18" fill="#191a17">© OpenStreetMap contributors · openstreetmap.org/copyright · © OpenMapTiles · OpenFreeMap</text></g></svg>'
+
+}
+Frame.bind($('png'),atlasFrame,paintPoster)
+function poster(height=1120,tiles=boxes){
+ const clear=false,caption=defaults.caption,sub=defaults.sub,foot=defaults.foot,markText=(k,f)=>state[k]||f;
  const ink='#191a17',paper='#eee3c8',blue=colors[1],red=colors[0],gold=colors[2];
   let out=`<svg xmlns="http://www.w3.org/2000/svg" width="3200" height="2240" viewBox="0 0 1600 ${height}" font-family="Arial, 'Yu Gothic', 'Noto Sans CJK JP', sans-serif" fill="${ink}"><rect width="3200" height="2240" fill="${clear?"none":paper}"/>`;
  function rect(x,y,w,h,c,r=0){out+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`}
@@ -224,7 +234,7 @@ function poster(){
 
  function poly(d,c){out+='<path d="'+d+'" fill="'+c+'"/>'}
  out+='<defs><pattern id="press" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.05" fill="'+ink+'"/></pattern></defs>';
- if(!clear){out+='<g opacity=".075">';rect(0,0,1600,1120,'url(#press)');out+='</g>'}
+ if(!clear){out+='<g opacity=".075">';rect(0,0,1600,height,'url(#press)');out+='</g>'}
  rect(32,24,1536,5,ink);
  poly('M32 38H501L450 151H32Z',ink);
  circle(106,94,48,red);
@@ -245,6 +255,7 @@ function poster(){
  rect(1280,38,288,113,ink);
  txt(1424,110,pad(state.items.length)+' MAPS',57,paper,1000,'middle',244);
  rect(32,161,1536,3,ink);
+ out+='<g transform="translate(0 '+(height-1120)+')">'
  rect(32,1034,1536,4,ink);
  poly('M827 1050H1098L1076 1098H805Z',red);
  txt(950,1083,'03   /   ATLAS',22,paper,900,'middle',211);
@@ -253,17 +264,19 @@ function poster(){
 
  txt(34,1070,'© OpenStreetMap contributors   /   © OpenMapTiles   /   OpenFreeMap',17,ink,800);
  txt(34,1094,'openstreetmap.org/copyright',15,blue,700);
+ out+='</g>'
  if(!boxes.length){
  circle(800,500,128,red);poly('M595 625L995 370 903 515Z',ink);
  txt(800,748,'「＋ 地点を追加」から始めましょう',32,ink,900,'middle')
  }
  const meas=document.createElement('canvas').getContext('2d');
  function fitLabel(s,w,sz){meas.font='800 '+sz+'px Arial, "Yu Gothic", "Noto Sans CJK JP",sans-serif';let a=Array.from(s);if(meas.measureText(s).width<=w)return s;while(a.length&&meas.measureText(a.join('')+'…').width>w)a.pop();return a.join('')+'…'}
- boxes.forEach(({x,y,w,h,mh,bar},i)=>{
+ tiles.forEach(({x,y,w,h,mh,bar},i)=>{
  const t=state.items[i],accent=colors[t.tone],light=t.tone===2?ink:'#fff5d8',id=keyFor(t,boxes[i]);
  out+='<g transform="translate('+x+' '+y+')"><defs><clipPath id="tile'+i+'"><rect width="'+w+'" height="'+mh+'"/></clipPath></defs><g clip-path="url(#tile'+i+')">';
  rect(0,0,w,mh,'#f4eace');
- if(t.key===id&&t.image)out+='<image width="'+w+'" height="'+mh+'" preserveAspectRatio="none" href="'+t.image+'"/>';
+ const old=boxes[i],scale=Math.max(w/old.w,mh/old.mh),iw=old.w*scale,ih=old.mh*scale;
+ if(t.key===id&&t.image)out+='<image x="'+((w-iw)*(.5+t.dx))+'" y="'+((mh-ih)*(.5+t.dy))+'" width="'+iw+'" height="'+ih+'" preserveAspectRatio="none" href="'+t.image+'"/>';
  else{rect(0,0,w,mh,'url(#press)');rect(0,mh/2-22,w,44,paper);txt(w/2,mh/2+6,t.error?'地図を取得できません':'地図を読込中…',16,ink,800,'middle')}
  if(state.marker&&t.key===id){const cx=w*(.5+t.dx),cy=mh*(.5+t.dy),r=clamp(Math.min(w,mh)*.052,10,20);
  circle(cx,cy,r+4,ink);circle(cx,cy,r+2,'#fff7e2');circle(cx,cy,r,accent);circle(cx,cy,r*.35,light);
@@ -287,7 +300,7 @@ function poster(){
 function paintPoster(){
  preview=poster();$('paper').innerHTML=preview;
  const failed=state.items.some(t=>t.error),missing=state.items.filter((t,i)=>!t.image||t.key!==keyFor(t,boxes[i])).length;
- $('status').textContent=failed?'通信を確認して地図を再取得してください':missing?'地図を取得中　残り '+missing+' 枚':'3200 × 2240 px　/　'+(demo?'見本':'活動地図');
+ $('status').textContent=failed?'通信を確認して地図を再取得してください':missing?'地図を取得中　残り '+missing+' 枚':(Frame.value.mode==='original'?'3200 × 2240':Frame.size(Frame.value).w+' × '+Frame.size(Frame.value).h)+' px　/　'+(demo?'見本':'活動地図');
  $('status').className=failed?'bad':'';
  $('retry').hidden=!failed;$('png').disabled=!!missing||!boxes.length
 }
@@ -397,8 +410,8 @@ function project(){
 $('backup').onclick=()=>{if(record()&&!apply())return;if($('png').disabled&&record()&&!confirm('未取得の地図は再読込時に通信が必要です。保存しますか？'))return;download(new Blob([JSON.stringify(project())],{type:'application/json'}),'json')};
 $('png').onclick=async()=>{
  if(!apply()||$('png').disabled)return;
- const url=URL.createObjectURL(new Blob([preview],{type:'image/svg+xml;charset=utf-8'}));
- try{const im=new Image();im.src=url;await im.decode();const c=document.createElement('canvas');c.width=3200;c.height=2240;c.getContext('2d').drawImage(im,0,0);const blob=await new Promise(r=>c.toBlob(r));if(!blob)throw Error();download(blob,'png')}catch{alert('画像を作成できません。地図の読込後に再試行してください。')}finally{URL.revokeObjectURL(url)}
+ const url=URL.createObjectURL(new Blob([atlasFrame()],{type:'image/svg+xml;charset=utf-8'}));
+ try{const im=new Image();im.src=url;await im.decode();const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);const blob=await new Promise(r=>c.toBlob(r));if(!blob)throw Error();download(blob,'png')}catch{alert('画像を作成できません。地図の読込後に再試行してください。')}finally{URL.revokeObjectURL(url)}
 };
 function safe(obj){
  if(obj.format!=='fanres-atlas-v1'||!Array.isArray(obj.items)||obj.items.length>12)throw Error();

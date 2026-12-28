@@ -74,7 +74,7 @@ details{border-top:2px solid #191a17;padding-top:12px;margin:15px 0}summary{font
 #sheet.dragging{outline:5px solid #ca3020}
 @media(max-width:850px){header{height:auto;min-height:52px;padding:6px;gap:6px;flex-wrap:wrap}header small,header strong{display:none}header svg{width:37px}header button{font-size:12px;padding:8px 6px}main{height:auto;display:block}article{height:auto;min-height:0;padding:10px}#stage{flex:none;max-height:78dvh;margin:5px 0}aside{padding:14px;border:0;border-top:3px solid #191a17}#bar strong{display:none}#bar button{padding:7px}#list{grid-template-columns:repeat(7,minmax(0,1fr))}footer{font-size:11px}#bar .grow{display:none}}
 </style>
-<link rel="stylesheet" href="assets/mobile.css"></head><header><svg width="78" height="42" viewBox="0 0 78 42"><circle cx="23" cy="21" r="20" fill="#ca3020"/><path d="M1 33L76 0 60 23Z" fill="#191a17"/><path d="M28 32L70 23 66 30Z" fill="#ca3020"/></svg><strong>FANRES</strong><small> /　写真コラージュ　04</small><span class="grow"></span><button id="restore">JSON 読込</button><input id="input" type="file" accept=".json,application/json" hidden><button id="backup">JSON 保存</button><button id="png">↓ PNG 保存</button></header>
+<link rel="stylesheet" href="assets/mobile.css"><script src="assets/frame.js"></script></head><header><svg width="78" height="42" viewBox="0 0 78 42"><circle cx="23" cy="21" r="20" fill="#ca3020"/><path d="M1 33L76 0 60 23Z" fill="#191a17"/><path d="M28 32L70 23 66 30Z" fill="#ca3020"/></svg><strong>FANRES</strong><small> /　写真コラージュ　04</small><span class="grow"></span><button id="restore">JSON 読込</button><input id="input" type="file" accept=".json,application/json" hidden><button id="backup">JSON 保存</button><button id="png">↓ PNG 保存</button></header>
 
 <main><article>
 <div class="row" id="bar"><strong>写真コラージュ</strong><span id="count"></span><span class="grow"></span><button id="fit">幅に合わせる</button><button id="mix" class="primary">配置をシャッフル</button><button id="undo">元に戻す</button></div>
@@ -1069,10 +1069,10 @@ function poster(){
 }
 function seeded(seed){return ()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}}
 function ratio(t){return t.turn%2?t.h/t.w:t.w/t.h}
-function compute(){
+function compute(H=3078){
  const n=state.items.length;
  if(!n)return [];
- const rnd=seeded(state.seed),W=1536,H=3078,avg=state.items.reduce((s,p)=>s+clamp(ratio(p),.48,2.1),0)/n;
+ const rnd=seeded(state.seed),W=1536,avg=state.items.reduce((s,p)=>s+clamp(ratio(p),.48,2.1),0)/n;
  const auto=Math.max(1,Math.round(Math.sqrt(n*W/H/avg)));
  const c=state.columns||auto;
  const rowCount=clamp(state.columns?Math.round(n/c):Math.round(Math.sqrt(n*avg*H/W)),1,Math.min(n,Math.max(1,Math.floor(H/65))));
@@ -1109,10 +1109,10 @@ async function loadFrame(){
  const id=++frameID,url=URL.createObjectURL(new Blob([poster()],{type:'image/svg+xml;charset=utf-8'}));
  try{const img=await loadImage(url);if(id===frameID){frame=img;paint()}}finally{URL.revokeObjectURL(url)}
 }
-function background(ctx){
- ctx.fillStyle=paper;ctx.fillRect(0,0,1600,3360);
- if(frame){ctx.drawImage(frame,0,0,3200,354,0,0,1600,177);ctx.drawImage(frame,0,2060,3200,180,0,3270,1600,90)}
- if(!boxes.length){ctx.fillStyle=ink;ctx.font='bold 48px sans-serif';ctx.textAlign='center';ctx.fillText('＋ 写真を追加',800,1620);ctx.textAlign='left'}
+function background(ctx,H=3360){
+ ctx.fillStyle=paper;ctx.fillRect(0,0,1600,H);
+ if(frame){ctx.drawImage(frame,0,0,3200,354,0,0,1600,177);ctx.drawImage(frame,0,2060,3200,180,0,H-90,1600,90)}
+ if(!boxes.length){ctx.fillStyle=ink;ctx.font='bold 48px sans-serif';ctx.textAlign='center';ctx.fillText('＋ 写真を追加',800,H/2);ctx.textAlign='left'}
 }
 function zoomBox(t,b){
  const factor=Math.max(b.w/(t.turn%2?t.h:t.w),b.h/(t.turn%2?t.w:t.h))*t.zoom;
@@ -1310,20 +1310,39 @@ function chunk(name,data){
  for(const a of [tag,data])for(let j=0;j<a.length;j++)crc=crcTable[(crc^a[j])&255]^(crc>>>8);
  return new Blob([be(data.length),tag,data,be(crc^-1)])
 }
+function photoLayout(o){
+ const {w,h,H}=o.mode==='original'?{w:3200,h:6720,H:3360}:Frame.size(o)
+ const height=clamp(H,880,5000),k=Math.min(w/1600,h/height)*o.z
+ return {w,h,height,k,x:w*(o.x+.5)-800*k,y:h*(o.y+.5)-height*k/2,tiles:compute(height-282)}
+}
+function photoBase(ctx,f,dy=0,s=1){
+ ctx.resetTransform();ctx.fillStyle=paper;ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height)
+ ctx.setTransform(s*f.k,0,0,s*f.k,s*f.x,s*f.y-dy);background(ctx,f.height)
+}
+function outputLabel(){const f=photoLayout(Frame.value);$('status').nextElementSibling.textContent=f.w+' × '+f.h+' px'}
+outputLabel()
+Frame.bind($('png'),async o=>{
+ if(!frame)await loadFrame()
+ const f=photoLayout(o),c=document.createElement('canvas'),s=Math.min(1300/f.w,1900/f.h)
+ c.width=Math.round(f.w*s);c.height=Math.round(f.h*s);c.dataset.w=f.w;c.dataset.h=f.h
+ const ctx=c.getContext('2d');photoBase(ctx,f,0,s)
+ f.tiles.forEach((b,i)=>drawTile(ctx,b,state.items[i],state.items[i].thumb,i))
+ return c
+},outputLabel)
 async function exportPng(){
- const w=3200,h=6720,c=document.createElement('canvas'),band=560;
+ const f=photoLayout(Frame.value),{w,h}=f,c=document.createElement('canvas'),band=560;
  c.width=w;c.height=band;const ctx=c.getContext('2d',{willReadFrequently:true});
  const stream=new CompressionStream('deflate'),writer=stream.writable.getWriter(),compressed=new Response(stream.readable).blob();
  for(let y=0;y<h;y+=band){
  lock('PNG を作成中　'+Math.round(100*y/h)+'%');await pause();
- ctx.setTransform(2,0,0,2,0,-y);background(ctx);
- for(const [i,b] of boxes.entries()){
- if((b.y+b.h)*2<=y||b.y*2>=y+band)continue;
+ const count=Math.min(band,h-y);photoBase(ctx,f,y);
+ for(const [i,b] of f.tiles.entries()){
+ if((b.y+b.h)*f.k+f.y<=y||b.y*f.k+f.y>=y+count)continue;
  const t=state.items[i],img=await loadImage(t.data);drawTile(ctx,b,t,img,i);img.src=''
  }
- const pixels=ctx.getImageData(0,0,w,band).data,rows=new Uint8Array(band*(3*w+1));
+ const pixels=ctx.getImageData(0,0,w,count).data,rows=new Uint8Array(count*(3*w+1));
  let p=0,q=0;
- for(let row=0;row<band;row++){
+ for(let row=0;row<count;row++){
  rows[q++]=1;let r=0,g=0,b=0;
  for(let col=0;col<w;col++,p+=4){rows[q++]=pixels[p]-r;rows[q++]=pixels[p+1]-g;rows[q++]=pixels[p+2]-b;r=pixels[p];g=pixels[p+1];b=pixels[p+2]}
  }
@@ -1337,8 +1356,8 @@ $('png').onclick=async()=>{
  lock('PNG を作成中…');await loadFrame();
  if('CompressionStream' in window)download(await exportPng(),'png');
  else{
- const c=document.createElement('canvas');c.width=3200;c.height=6720;const ctx=c.getContext('2d');ctx.scale(2,2);background(ctx);
- for(const [i,b] of boxes.entries()){const im=await loadImage(state.items[i].data);drawTile(ctx,b,state.items[i],im,i);im.src=''}
+ const c=document.createElement('canvas');const f=photoLayout(Frame.value);c.width=f.w;c.height=f.h;const ctx=c.getContext('2d');photoBase(ctx,f);
+ for(const [i,b] of f.tiles.entries()){const im=await loadImage(state.items[i].data);drawTile(ctx,b,state.items[i],im,i);im.src=''}
  const blob=await new Promise(r=>c.toBlob(r));if(!blob)throw Error();download(blob,'png')
  }
  }catch(err){console.error(err);alert('PNG を保存できません。JSON を保存して最新のブラウザで開いてください。')}finally{lock('')}
