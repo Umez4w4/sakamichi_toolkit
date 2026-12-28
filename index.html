@@ -1,17 +1,20 @@
 <!doctype html><html lang="ja"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>FANRES</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eee3c8;color:#191a17;font-family:Arial,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}nav{display:flex;background:#191a17;padding:env(safe-area-inset-top) 1% 0;align-items:stretch}a,button{display:flex;align-items:center;justify-content:center;background:none;border:0;color:#eee3c8;flex:1;text-decoration:none;font:bold 14px Arial;gap:8px;min-height:48px;cursor:pointer}a b,button b{color:#efb538;font:italic 1000 19px Arial}a.active,button:hover,a:hover{background:#ca3020;color:white}a.active b{color:white}main{position:relative;flex:1}iframe{position:absolute;inset:0;width:100%;height:100%;border:none;background:#eee3c8}iframe[hidden]{display:none}
-@media(max-width:800px){nav{padding-inline:0}a,button{flex-direction:column;gap:2px;font-size:11px;min-height:54px;padding:4px 0}a b,button b{font-size:16px}}
+nav span{text-align:center;text-wrap:balance}nav a:first-child{flex:1.55}nav button{flex:.75}
+@media(max-width:1050px){nav{padding-inline:0}nav a,nav button{flex-direction:column;gap:2px;font-size:12px;padding:4px 2px}nav b{font-size:16px}}
+@media(max-width:760px){nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}nav a,nav button{flex-direction:row;gap:4px;min-height:44px;line-height:1.25}nav b{font-size:14px}nav span{overflow-wrap:anywhere}nav a:first-child span{max-width:12em}}
+@media(max-width:380px){nav span{font-size:11px}}
 </style><body><nav></nav><main></main><script src="assets/paths.js"></script><script src="assets/roster.js"></script><script src="assets/members.js"></script>
 <script>
 const files=['01_logging_events','02_logging_fansa','03_logging_locations','04_photo_album','05_logging_dialogues'],tabs=[],frames=[],nav=document.querySelector('nav');
 let lang='ja';try{lang=localStorage.getItem('fanres.interface.ja')||'ja'}catch{}
-const labels=[['履歴','マップ','地図帳','写真','レポート','人物'],['Events','Live map','Atlas','Photos','Reports','Members'],['活动','互动','地图','照片','报告','成员']];
-function localize(l){lang=l;document.documentElement.lang=l;let row=labels[['ja','en','zh-CN'].indexOf(l)]||labels[0];tabs.forEach((a,i)=>a.lastChild.textContent=row[i]);frames.forEach(f=>{if(f.contentDocument?.documentElement.lang!==l)f.contentWindow.setFanLanguage?.(l)});Fan.update()}
+const labels=[['イベント登録・カレンダー','ファンサ記録','地図帳','フォトアルバム','ミーグリ記録','人物'],['Event Log & Calendar','Fan Interaction Log','Map Atlas','Photo Album','Meet & Greet Log','Members'],['活动登记与日历','粉丝互动记录','地图册','相册','咪咕力记录','成员']];
+function localize(l){lang=l;document.documentElement.lang=l;let row=labels[['ja','en','zh-CN'].indexOf(l)]||labels[0];tabs.forEach((a,i)=>a.lastChild.textContent=row[i]);document.title='FANRES / '+row[Math.max(0,files.indexOf(location.hash.slice(1)))];frames.forEach((f,i)=>{f.title=row[i];if(f.contentDocument?.documentElement.lang!==l)f.contentWindow.setFanLanguage?.(l)});Fan.update()}
 function show(){const i=Math.max(0,files.indexOf(location.hash.slice(1)));tabs.forEach((a,j)=>{a.classList.toggle('active',i===j);if(i===j)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});frames.forEach((f,j)=>f.hidden=i!==j);
- if(!frames[i]){let f=frames[i]=document.createElement('iframe');f.title=files[i];f.src=files[i]+'.html';f.onload=()=>{f.contentWindow.setFanLanguage?.(lang);Fan.update()};document.querySelector('main').append(f)}
+ if(!frames[i]){let f=frames[i]=document.createElement('iframe');f.title=tabs[i].lastChild.textContent;f.src=files[i]+'.html';f.onload=()=>{f.contentWindow.setFanLanguage?.(lang);Fan.update()};document.querySelector('main').append(f)}
  else frames[i].contentWindow.dispatchEvent(new frames[i].contentWindow.Event('resize'));
- document.title='FANRES / '+files[i].replaceAll('_',' ')}
+ document.title='FANRES / '+tabs[i].lastChild.textContent}
 for(let i=0;i<6;i++){const a=document.createElement(i<5?'a':'button');a.innerHTML='<b>'+(i<5?'0'+(i+1):'+')+'</b><span></span>';if(i<5)a.href='#'+files[i];else a.onclick=()=>Fan.open();nav.append(a);tabs.push(a)}
 window.fanLanguage=localize;localize(lang);onhashchange=show;show()
 </script></body></html>
